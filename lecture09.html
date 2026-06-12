@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L9 · Dynamic Programming II</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  /* LCS grid */
+  .lcs { border-collapse: collapse; font-family: var(--mono); font-size: 15px; margin: 22px auto; }
+  .lcs td, .lcs th { width: 46px; height: 42px; text-align: center; border: 1px solid var(--border); color: var(--ink-soft); }
+  .lcs th { color: var(--cyan); background: var(--bg-3); }
+  .lcs .corner { color: var(--gold); }
+  .lcs td.path { background: rgba(242,187,92,.16); color: #fff; font-weight: 700; }
+  .lcs td.match { box-shadow: inset 0 0 0 2px var(--green); color: var(--green); }
+</style>
+</head>
+<body>
+<div class="progress"></div>
+
+<div class="topbar">
+  <div class="row">
+    <a class="brand" href="index.html"><span class="dot"></span> BLG&nbsp;336E · <b>Final</b></a>
+    <nav>
+      <a href="index.html">Başla</a>
+      <a href="lecture08.html">L8</a>
+      <a href="lecture09.html" class="on">L9</a>
+      <a href="lecture10.html">L10</a>
+      <a href="lecture11.html">L11</a>
+      <a href="lecture12.html">L12</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero reveal">
+    <div class="lecnum">09</div>
+    <p class="eyebrow">Lecture 9 · DP'nin tadını çıkar</p>
+    <h1>Aynı tarif, <span class="accent">üç</span> farklı problem.</h1>
+    <p class="lede">Hocanın hedefi: "DP'den iyice sıkılman." LCS, Knapsack (iki versiyon) ve ağaçlarda independent set — hepsi aynı 5 adımlık tarifle çözülüyor.</p>
+    <div class="meta"><span>LCS O(nm)</span><span>Knapsack O(nW)</span><span>Tree-DP O(|V|)</span></div>
+  </header>
+
+  <nav class="onthispage io">
+    <div class="clabel">Bu sayfada</div>
+    <ol>
+      <li><a href="#recipe">DP'nin 5 adımlık tarifi</a></li>
+      <li><a href="#lcs">Longest Common Subsequence</a></li>
+      <li><a href="#lcs-table">LCS tablosu &amp; traceback</a></li>
+      <li><a href="#knap-ub">Unbounded Knapsack</a></li>
+      <li><a href="#knap01">0/1 Knapsack</a></li>
+      <li><a href="#pseudo">Pseudo-polynomial nedir?</a></li>
+      <li><a href="#tree">Ağaçlarda Independent Set</a></li>
+    </ol>
+  </nav>
+
+  <section id="recipe" class="io">
+    <div class="section-head"><div class="kicker">00 · The recipe</div><h2>DP'nin 5 adımlık tarifi</h2></div>
+    <p>Bütün ders boyunca slaytlarda tekrar tekrar dönen bu tarifi ezberle — sınavda "bir DP algoritması tasarla" derlerse iskeletin bu:</p>
+    <ol class="steps">
+      <li><strong>Optimal substructure'ı belirle.</strong> Büyük çözüm küçük çözümlerden nasıl kuruluyor?</li>
+      <li><strong>Recursive formül yaz.</strong> Optimal <em>değer</em> için bir bağıntı.</li>
+      <li><strong>DP ile değeri bul.</strong> Tabloyu küçükten büyüğe doldur.</li>
+      <li><strong>Gerekirse ek bilgi tut</strong> ki gerçek çözümü (sadece değeri değil) geri kurabilesin.</li>
+      <li><strong>Düzgün kodla.</strong> "Like a reasonable person."</li>
+    </ol>
+  </section>
+
+  <section id="lcs" class="io">
+    <div class="section-head"><div class="kicker">01 · Örnek 1</div><h2>Longest Common Subsequence</h2></div>
+    <p>İki DNA dizisi ne kadar benzer? <span class="tr">Subsequence</span> = sırayı koruyan ama bitişik olması gerekmeyen alt dizi. <code class="inl">BDFH</code>, <code class="inl">ABCDEFGH</code>'nin subsequence'ı. <strong>LCS</strong> = ikisinin de subsequence'ı olan <em>en uzun</em> dizi. (Uygulama: bioinformatics, unix <code class="inl">diff</code>, git merge.)</p>
+
+    <h3>Optimal substructure — iki durum</h3>
+    <p>Prefix'lerle çalışırız: <code class="inl">C[i,j]</code> = <code class="inl">Xᵢ</code> (X'in ilk i harfi) ile <code class="inl">Yⱼ</code>'nin LCS uzunluğu. Son harflere bak:</p>
+    <div class="grid2">
+      <div class="callout tip"><div class="clabel">✓ Durum 1: X[i] = Y[j]</div><p>Son harfler eşit → ikisini de LCS'e kat. <span class="eq" style="margin:8px 0 0">C[i,j] = C[i−1,j−1] + 1</span></p></div>
+      <div class="callout warn"><div class="clabel">⚠ Durum 2: X[i] ≠ Y[j]</div><p>En az biri dışarıda kalır → ikisini dene, iyisini al. <span class="eq" style="margin:8px 0 0">C[i,j] = max{ C[i−1,j], C[i,j−1] }</span></p></div>
+    </div>
+    <div class="eq">
+      C[i,j] = 0 &nbsp;(i=0 veya j=0)<br>
+      C[i,j] = C[i−1,j−1]+1 &nbsp;(X[i]=Y[j])<br>
+      C[i,j] = max{C[i,j−1], C[i−1,j]} &nbsp;(X[i]≠Y[j])
+    </div>
+  </section>
+
+  <section id="lcs-table" class="io">
+    <div class="section-head"><div class="kicker">02 · Görselleştir</div><h2>LCS tablosu &amp; traceback</h2></div>
+    <p>Örnek: <code class="inl">X = A C G G A</code>, <code class="inl">Y = A C T G</code>. Tablo soldan sağa, yukarıdan aşağı dolar. Sonra sağ-alttan başlayıp geri yürüyerek (traceback) gerçek LCS'i okuruz.</p>
+
+    <figure class="fig">
+      <table class="lcs">
+        <tr><th></th><th></th><th>A</th><th>C</th><th>T</th><th>G</th></tr>
+        <tr><th></th><td class="corner">0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><th>A</th><td>0</td><td class="path match">1</td><td>1</td><td>1</td><td>1</td></tr>
+        <tr><th>C</th><td>0</td><td>1</td><td class="path match">2</td><td>2</td><td>2</td></tr>
+        <tr><th>G</th><td>0</td><td>1</td><td class="path">2</td><td class="path">2</td><td class="path match">3</td></tr>
+        <tr><th>G</th><td>0</td><td>1</td><td>2</td><td>2</td><td class="path">3</td></tr>
+        <tr><th>A</th><td>0</td><td>1</td><td>2</td><td>2</td><td class="path">3</td></tr>
+      </table>
+      <figcaption>Sağ-alt köşe = LCS uzunluğu = <strong>3</strong>. Yeşil çerçeveli hücreler <em>diyagonal sıçrama</em> = bir harf eşleşti. Traceback yolu (altın) yukarı/sola/diyagonal giderek <code>A → C → G</code> verir.</figcaption>
+    </figure>
+
+    <div class="callout def">
+      <div class="clabel">◆ Traceback kuralı</div>
+      <p>Sağ-alttan başla. Değer <em>üstten/soldan</em> geldiyse o yöne git (harf yok). <em>Diyagonalden +1</em> geldiyse o harf LCS'e girer. Yol <span class="badge o"><b>(n+m)</b></span> adımda biter; tabloyu doldurmak ise <span class="badge o"><b>(nm)</b></span>.</p>
+    </div>
+    <div class="callout idea">
+      <div class="clabel">◆ İlginç sınav bilgisi</div>
+      <p>Sadece <em>uzunluk</em> lazımsa iki satır yeter (bellek O(min(n,m))). Ama LCS'i geri kurmak istiyorsan <strong>tüm tabloyu</strong> tutmalısın. Ayrıca O(nm)'den <em>polynomially</em> daha iyisi açık problem!</p>
+    </div>
+  </section>
+
+  <section id="knap-ub" class="io">
+    <div class="section-head"><div class="kicker">03 · Örnek 2a</div><h2>Unbounded Knapsack</h2></div>
+    <p>n çeşit eşya (ağırlık <code class="inl">wᵢ</code>, değer <code class="inl">vᵢ</code>), kapasitesi <code class="inl">W</code> olan çanta. <strong>Unbounded</strong>: her eşyadan <em>sınırsız</em> kopya var. En değerli doluş?</p>
+    <p>Alt-problem tek boyutlu: <code class="inl">K[x]</code> = kapasite <code class="inl">x</code> için en iyi değer. Son koyduğun eşyayı <code class="inl">i</code> seç, kalan kapasite <code class="inl">x−wᵢ</code> için optimal çözüme ekle:</p>
+    <div class="eq">K[x] = max<sub>i: wᵢ≤x</sub> { K[x − wᵢ] + vᵢ } &nbsp;&nbsp;(boşsa 0)</div>
+    <div class="code">
+<span class="ttl">Unbounded Knapsack — bottom-up</span>
+K[0] = <span class="vr">0</span>
+<span class="kw">for</span> x = 1 <span class="kw">to</span> W:
+    K[x] = <span class="vr">0</span>
+    <span class="kw">for</span> i = 1 <span class="kw">to</span> n:
+        <span class="kw">if</span> wᵢ ≤ x:
+            K[x] = max( K[x], K[x − wᵢ] + vᵢ )
+<span class="kw">return</span> K[W]                       <span class="cm">// süre O(nW)</span></div>
+  </section>
+
+  <section id="knap01" class="io">
+    <div class="section-head"><div class="kicker">04 · Örnek 2b</div><h2>0/1 Knapsack</h2></div>
+    <p><strong>0/1</strong>: her eşyadan <em>sadece bir</em> kopya. Şimdi alt-problem "hangi eşyaları kullandım"ı bilmeli — bu yüzden tek boyut yetmez, <strong>ikinci bir değişken</strong> ekleriz: ilk <code class="inl">j</code> eşya.</p>
+
+    <figure class="fig">
+      <svg viewBox="0 0 720 200" class="svg-label" role="img" aria-label="0/1 knapsack two cases">
+        <text x="360" y="22" fill="#aab6c6" font-size="13" text-anchor="middle">K[x, j] = ilk j eşya, kapasite x ile en iyi değer</text>
+        <!-- case 1 -->
+        <rect x="40" y="46" width="300" height="120" rx="10" fill="#0e1828" stroke="#5ad2ea"/>
+        <text x="190" y="72" fill="#5ad2ea" font-size="13" text-anchor="middle">Durum 1 — eşya j'yi ALMA</text>
+        <text x="190" y="104" fill="#ece8dd" font-size="15" text-anchor="middle">K[x, j] = K[x, j−1]</text>
+        <text x="190" y="138" fill="#6d7a8d" font-size="11.5" text-anchor="middle">aynı kapasite, bir eksik eşya kümesi</text>
+        <!-- case 2 -->
+        <rect x="380" y="46" width="300" height="120" rx="10" fill="#0e1828" stroke="#7fd99f"/>
+        <text x="530" y="72" fill="#7fd99f" font-size="13" text-anchor="middle">Durum 2 — eşya j'yi AL (wⱼ ≤ x)</text>
+        <text x="530" y="104" fill="#ece8dd" font-size="15" text-anchor="middle">vⱼ + K[x − wⱼ, j−1]</text>
+        <text x="530" y="138" fill="#6d7a8d" font-size="11.5" text-anchor="middle">kapasiteyi wⱼ azalt, j'yi kümeden çıkar</text>
+      </svg>
+      <figcaption>İki durumun maksimumu. j hem kapasiteyi hem eşya kümesini etkilediği için tablo 2 boyutlu.</figcaption>
+    </figure>
+
+    <div class="eq">K[x, j] = max{ K[x, j−1], &nbsp; K[x − wⱼ, j−1] + vⱼ } &nbsp;&nbsp;(K[x,0]=0, K[0,j]=0)</div>
+    <div class="code">
+<span class="ttl">Zero-One-Knapsack — O(nW)</span>
+<span class="kw">for</span> x = 1 <span class="kw">to</span> W:
+  <span class="kw">for</span> j = 1 <span class="kw">to</span> n:
+     K[x,j] = K[x, j−1]                       <span class="cm">// durum 1</span>
+     <span class="kw">if</span> wⱼ ≤ x:
+        K[x,j] = max( K[x,j], K[x−wⱼ, j−1] + vⱼ )   <span class="cm">// durum 2</span>
+<span class="kw">return</span> K[W, n]</div>
+    <div class="callout exam">
+      <div class="clabel">★ Unbounded vs 0/1 — sık sorulur</div>
+      <p>Unbounded: 1 boyutlu tablo, <code class="inl">K[x−wᵢ]</code> <em>aynı i'yi tekrar kullanabilir</em> (j azalmaz). 0/1: 2 boyutlu, <code class="inl">K[…, j−1]</code> ile her eşyayı <em>en çok bir kez</em> kullanırsın. Fark tam olarak indeksin <code class="inl">j</code> mi yoksa <code class="inl">j−1</code> mi olduğunda.</p>
+    </div>
+  </section>
+
+  <section id="pseudo" class="io">
+    <div class="section-head"><div class="kicker">05 · Dikkat</div><h2>Pseudo-polynomial nedir?</h2></div>
+    <div class="callout warn">
+      <div class="clabel">⚠ Kritik ince nokta</div>
+      <p>Knapsack <span class="badge o"><b>(nW)</b></span> sürede çözülür ama bu <strong>polynomial değil!</strong> Çünkü <code class="inl">W</code>'yi yazmak sadece <code class="inl">log W</code> bit alır; algoritma <code class="inl">W</code> ile (yani <code class="inl">2^(log W)</code> ile) orantılı. Girdinin <em>boyutuna</em> göre üstel. Buna <strong>pseudo-polynomial</strong> denir.</p>
+    </div>
+    <p>Knapsack aslında <strong>NP-hard</strong> (Lecture 12'de göreceğiz). <code class="inl">O(n^k log^k W)</code> gibi gerçek polynomial bir algoritma bulmak <code class="inl">P=NP</code> demek olurdu — yani muhtemelen imkânsız.</p>
+    <div class="callout tip">
+      <div class="clabel">✓ Greedy neden çalışmaz?</div>
+      <p>Slayttaki quiz: "max değer / min ağırlık / max oran (vᵢ/wᵢ) greedy"lerinin <em>hiçbiri</em> 0/1 knapsack'i çözmez. Doğru cevap: <strong>None of the above</strong>. Greedy fractional knapsack'te çalışır, 0/1'de değil.</p>
+    </div>
+  </section>
+
+  <section id="tree" class="io">
+    <div class="section-head"><div class="kicker">06 · Örnek 3</div><h2>Ağaçlarda Independent Set</h2></div>
+    <p><span class="tr">Independent set</span> = aralarında kenar olmayan vertex kümesi. Genel grafta max-weight independent set <strong>NP-complete</strong>. Ama graf bir <strong>ağaçsa</strong> DP ile <span class="badge o"><b>(|V|)</b></span>'de çözülür.</p>
+    <p>Alt-yapı: alt-ağaçlar. Kökü <code class="inl">u</code> olan ağaç için iki durum:</p>
+    <div class="grid2">
+      <div class="callout tip"><div class="clabel">✓ Kök u kümede DEĞİL</div><p>Çocukların optimal çözümlerini topla: <code class="inl">Σ A[v]</code> (v ∈ çocuklar).</p></div>
+      <div class="callout warn"><div class="clabel">⚠ Kök u kümede</div><p>O zaman çocukları <em>olamaz</em> → torunlara in: <code class="inl">weight(u) + Σ B[v]</code>.</p></div>
+    </div>
+    <div class="card">
+      <p style="margin:0">İki dizi tut: <code class="inl">A[u]</code> = u-ağacının en iyisi; <code class="inl">B[u] = Σ_{v∈çocuklar} A[v]</code> (torun terimini kolay hesaplamak için).</p>
+      <div class="eq" style="margin:14px 0 0">A[u] = max{ Σ<sub>v∈çocuk</sub> A[v], &nbsp; weight(u) + Σ<sub>v∈çocuk</sub> B[v] }</div>
+    </div>
+    <div class="callout idea">
+      <div class="clabel">◆ Neden düz D&amp;C değil?</div>
+      <p>Saf recursive yazsan aynı alt-ağacı <em>defalarca</em> sorarsın (bir kez kök için, bir kez büyükbaba için…) → üstel patlama. DP ile her vertex'i <strong>bir kez</strong> ziyaret edersin. Burada top-down (memoized) yazım doğal: her düğümde O(1) iş × |V| düğüm = O(|V|).</p>
+    </div>
+  </section>
+
+  <div class="callout def io">
+    <div class="clabel">◆ Dersin kapanışı</div>
+    <p>Üç örnekte de aynı tarif: substructure bul → recurrence yaz → tablo doldur → gerekirse trace et. Bazen doğru alt-yapıyı bulmak <em>yaratıcılık</em> ister (0/1 knapsack'te ikinci değişken, tree-DP'de iki dizi). <strong>Sonraki ders</strong>: graf dünyasına geçiş — min-cut ve Karger.</p>
+  </div>
+
+  <nav class="pager io">
+    <a href="lecture08.html"><span class="lbl">← Önceki</span><span class="ttl2">L8 · D&amp;C + DP I</span></a>
+    <a class="next" href="lecture10.html"><span class="lbl">Sonraki ★ →</span><span class="ttl2">L10 · Min-Cut &amp; Karger</span></a>
+  </nav>
+</div>
+
+<footer><div class="wrap"><span>BLG 336E · Lecture 9</span><span>Dynamic Programming II</span></div></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

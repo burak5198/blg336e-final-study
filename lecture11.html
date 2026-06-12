@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L11 · Max-Flow &amp; Ford–Fulkerson ★</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="progress"></div>
+
+<div class="topbar">
+  <div class="row">
+    <a class="brand" href="index.html"><span class="dot"></span> BLG&nbsp;336E · <b>Final</b></a>
+    <nav>
+      <a href="index.html">Başla</a>
+      <a href="lecture08.html">L8</a>
+      <a href="lecture09.html">L9</a>
+      <a href="lecture10.html">L10</a>
+      <a href="lecture11.html" class="on">L11</a>
+      <a href="lecture12.html">L12</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero reveal">
+    <div class="lecnum">11</div>
+    <p class="eyebrow">Lecture 11 · Network Flow II · ★ odak ders</p>
+    <h1>Akışı artır, <span class="accent">gerekirse</span> geri al.</h1>
+    <p class="lede">Max-flow = min-cut. Ford–Fulkerson bunu bulur, ama tek bir fikir üstüne kurulu: <strong>residual graph</strong>. Senin takıldığın "residual connections / residual graph" konusunu sıfırdan, tek kenardan başlayarak inşa ediyoruz.</p>
+    <div class="meta"><span>s–t cut</span><span>s–t flow</span><span>Residual graph ★</span><span>Augmenting path</span><span>O(nm²)</span></div>
+  </header>
+
+  <nav class="onthispage io">
+    <div class="clabel">Bu sayfada</div>
+    <ol>
+      <li><a href="#flow">Cut, flow ve değer</a></li>
+      <li><a href="#thm">Max-Flow = Min-Cut teoremi</a></li>
+      <li><a href="#residual">★ Residual graph nedir</a></li>
+      <li><a href="#backward">★ Geri kenarlar neden var?</a></li>
+      <li><a href="#augment">Augmenting path &amp; akışı artırmak</a></li>
+      <li><a href="#ff">Ford–Fulkerson algoritması</a></li>
+      <li><a href="#speed">Hız &amp; Edmonds–Karp</a></li>
+      <li><a href="#apps">Uygulama: bipartite matching</a></li>
+    </ol>
+  </nav>
+
+  <section id="flow" class="io">
+    <div class="section-head"><div class="kicker">00 · Kurulum</div><h2>Cut, flow ve değer</h2></div>
+    <p>Artık graflar <strong>yönlü</strong> ve kenarların <span class="tr">capacity</span> (kapasite/ağırlık) var. Özel iki vertex: kaynak <code class="inl">s</code> (sadece çıkış) ve hedef <code class="inl">t</code> (sadece giriş).</p>
+    <div class="grid2">
+      <div class="callout def"><div class="clabel">◆ s–t cut</div><p>s'i t'den ayıran bölme. <strong>Maliyeti</strong> = s tarafından t tarafına geçen kenarların kapasiteleri toplamı. (Ters yöndeki kenarlar sayılmaz!)</p></div>
+      <div class="callout def"><div class="clabel">◆ s–t flow</div><p>Her kenara bir <span class="tr">flow</span> ata: <code class="inl">0 ≤ f(e) ≤ c(e)</code>. Her ara vertex'te <strong>giren = çıkan</strong> (korunum).</p></div>
+    </div>
+    <div class="callout idea">
+      <div class="clabel">◆ Flow'un değeri</div>
+      <p>= s'den çıkan toplam madde = t'ye giren toplam madde (korunum sayesinde ikisi eşit). <strong>Maximum flow</strong> = değeri en büyük flow. Sezgi: "bir seferde s'den t'ye en fazla kaç kişi geçebilir, köprülerde bekleme yok?"</p>
+    </div>
+  </section>
+
+  <section id="thm" class="io">
+    <div class="section-head"><div class="kicker">01 · Teorem</div><h2>Max-Flow = Min-Cut</h2></div>
+    <div class="card" style="text-align:center">
+      <p style="font-size:1.15rem;margin:0"><strong>Max s–t flow değeri = Min s–t cut maliyeti.</strong></p>
+    </div>
+    <p>Sezgi: max akışta, min-cut'ın <em>tıkanmak zorunda</em> olması (bottleneck). 1955'te Ford &amp; Fulkerson (RAND) bunu, Sovyet demiryolu ağını "en verimli nasıl keseriz" sorusu için çözdü. ABD min-cut'ı, SSCB max-flow'u arıyordu — aynı problem!</p>
+
+    <h3>Kanıt iki parça</h3>
+    <ul>
+      <li><strong>Lemma 1: max flow ≤ min cut.</strong> Her akış, her cut'ı bir noktada geçmek zorunda → akış ≤ cut maliyeti. (Proof by picture: s'den çıkan x madde, cut'ı geçmeli.)</li>
+      <li><strong>Lemma 2: max flow ≥ min cut.</strong> Bir <em>algoritma</em> ile kanıtlanır → ve bu algoritma <strong>residual graph</strong> kullanır. İşte asıl mesele burada.</li>
+    </ul>
+  </section>
+
+  <!-- ===================== DEEP DIVE: RESIDUAL GRAPH ===================== -->
+  <section id="residual" class="io">
+    <div class="section-head"><div class="kicker">02 · ★ DERİNLEMESİNE</div><h2>Residual graph nedir</h2></div>
+    <span class="deepflag">Senin sorduğun konu</span>
+
+    <div class="tldr">
+      <div class="clabel">TL;DR — residual graph tek cümlede</div>
+      <p>Residual graph <code class="inl">G_f</code>, mevcut akışa göre <strong>"hâlâ yapabileceğim hamleler"</strong> haritasıdır: her kenar için ya <em>biraz daha it</em> (forward = kalan kapasite) ya da <em>daha önce ittiğini geri al</em> (backward = kullanılan akış).</p>
+    </div>
+
+    <h3>Tek bir kenardan inşa et</h3>
+    <p>Kapasitesi <code class="inl">c=6</code>, üzerinde akış <code class="inl">f=2</code> olan bir <code class="inl">u→v</code> kenarı düşün. Bu tek kenar, residual graph'ta <strong>iki</strong> kenara dönüşür:</p>
+
+    <figure class="fig">
+      <svg viewBox="0 0 720 220" class="svg-label" role="img" aria-label="Residual edge construction">
+        <!-- original -->
+        <text x="170" y="26" fill="#aab6c6" font-size="13" text-anchor="middle">ORİJİNAL (G)</text>
+        <circle cx="80" cy="110" r="24" fill="#16263a" stroke="#5ad2ea"/><text x="80" y="115" fill="#ece8dd" font-size="15" text-anchor="middle">u</text>
+        <circle cx="260" cy="110" r="24" fill="#16263a" stroke="#5ad2ea"/><text x="260" y="115" fill="#ece8dd" font-size="15" text-anchor="middle">v</text>
+        <line x1="106" y1="110" x2="232" y2="110" stroke="#aab6c6" stroke-width="2" marker-end="url(#a1)"/>
+        <text x="170" y="100" fill="#f2bb5c" font-size="14" text-anchor="middle">f / c = 2 / 6</text>
+        <defs>
+          <marker id="a1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#aab6c6"/></marker>
+          <marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#7fd99f"/></marker>
+          <marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#f28a76"/></marker>
+        </defs>
+        <!-- arrow between -->
+        <path d="M330 110 L400 110" stroke="#aab6c6" stroke-width="2" marker-end="url(#a1)"/>
+        <!-- residual -->
+        <text x="560" y="26" fill="#aab6c6" font-size="13" text-anchor="middle">RESIDUAL (G_f)</text>
+        <circle cx="470" cy="110" r="24" fill="#16263a" stroke="#2a3b50"/><text x="470" y="115" fill="#ece8dd" font-size="15" text-anchor="middle">u</text>
+        <circle cx="650" cy="110" r="24" fill="#16263a" stroke="#2a3b50"/><text x="650" y="115" fill="#ece8dd" font-size="15" text-anchor="middle">v</text>
+        <!-- forward residual = c-f = 4 -->
+        <path d="M495 96 C540 70, 580 70, 626 96" stroke="#7fd99f" stroke-width="2.5" fill="none" marker-end="url(#ag)"/>
+        <text x="560" y="64" fill="#7fd99f" font-size="13" text-anchor="middle">forward: c−f = 4</text>
+        <text x="560" y="80" fill="#6d7a8d" font-size="10.5" text-anchor="middle">(kalan kapasite — daha it)</text>
+        <!-- backward = f = 2 -->
+        <path d="M626 126 C580 152, 540 152, 495 126" stroke="#f28a76" stroke-width="2.5" fill="none" marker-end="url(#ac)"/>
+        <text x="560" y="170" fill="#f28a76" font-size="13" text-anchor="middle">backward: f = 2</text>
+        <text x="560" y="186" fill="#6d7a8d" font-size="10.5" text-anchor="middle">(kullanılmış akış — geri al)</text>
+      </svg>
+      <figcaption>Tek dolu kenar → iki residual kenar. <strong style="color:var(--green)">İleri kenar</strong> = ne kadar daha gönderebilirim (c−f=4). <strong style="color:var(--coral)">Geri kenar</strong> = ne kadarını geri çekebilirim (f=2).</figcaption>
+    </figure>
+
+    <div class="callout def">
+      <div class="clabel">◆ Formül (slayttaki tanım)</div>
+      <div class="eq" style="margin:8px 0 0;text-align:left">
+        c_f(u,v) = c(u,v) − f(u,v) &nbsp; <span style="color:var(--green)">// (u,v) ∈ E ise — forward, kalan kapasite</span><br>
+        c_f(u,v) = f(v,u) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span style="color:var(--coral)">// (v,u) ∈ E ise — backward, kullanılmış akış</span><br>
+        c_f(u,v) = 0 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span style="color:var(--ink-faint)">// diğer durumda</span>
+      </div>
+    </div>
+    <p>Residual graph 0 olan kenarları (forward'da dolu, backward'da boş) göstermez. Yani <code class="inl">G_f</code>, her an "hangi yönlerde ne kadar oynama payım var" sorusunun anlık fotoğrafı.</p>
+  </section>
+
+  <section id="backward" class="io">
+    <div class="section-head"><div class="kicker">03 · ★ Kritik sezgi</div><h2>Geri kenarlar neden var?</h2></div>
+    <p>İnsanların en çok takıldığı yer bu. Cevap: <strong>geri kenarlar bir "geri al / yeniden yönlendir" düğmesidir.</strong> Bazen ilk verdiğin kararı düzeltmen gerekir, ama tüm akışı silmeden — sadece bir kenardaki akışı geri çekip onu daha iyi bir yola yollarsın.</p>
+
+    <div class="callout idea">
+      <div class="clabel">◆ Benzetme</div>
+      <p>İki kişiyi yanlış masalara oturttuğunu düşün. Hepsini kaldırıp baştan başlamak yerine, sadece bir kişiyi kaldırırsın (geri kenar = o akışı geri çek) ve o boşalan kapasiteyi başka birine verirsin (forward kenar). Geri kenar olmadan Ford–Fulkerson kötü bir ilk seçime saplanıp kalırdı.</p>
+    </div>
+
+    <p>Augmenting path bir <strong>geri kenardan</strong> geçiyorsa, o kenarda akışı <em>artırmayız, azaltırız</em>. Slayttaki kural: yol boyunca</p>
+    <div class="grid2">
+      <div class="callout tip"><div class="clabel">✓ İleri kenar (u,v) ∈ E</div><p>akışı artır: <code class="inl">f(u,v) ← f(u,v) + x</code></p></div>
+      <div class="callout warn"><div class="clabel">⚠ Geri kenar (v,u) ∈ E</div><p>akışı azalt: <code class="inl">f(v,u) ← f(v,u) − x</code></p></div>
+    </div>
+    <p>Neden bu hâlâ geçerli bir flow verir? Çünkü her vertex'te giren ve çıkan eşit değişir → korunum bozulmaz. Sonuç: daha büyük değerli, hâlâ legal bir flow.</p>
+  </section>
+
+  <section id="augment" class="io">
+    <div class="section-head"><div class="kicker">04 · Hamle</div><h2>Augmenting path &amp; akışı artırmak</h2></div>
+    <div class="callout def">
+      <div class="clabel">◆ Augmenting path</div>
+      <p><code class="inl">G_f</code> üzerinde s'den t'ye giden <em>herhangi</em> bir yol. Böyle bir yol varsa, akışı kesinlikle artırabiliriz — demek ki henüz max flow değiliz.</p>
+    </div>
+
+    <figure class="fig">
+      <svg viewBox="0 0 720 200" class="svg-label" role="img" aria-label="Augment along a path by bottleneck">
+        <text x="170" y="24" fill="#aab6c6" font-size="12" text-anchor="middle">G_f'te bir s→t yolu P</text>
+        <!-- path nodes -->
+        <g>
+          <circle cx="60" cy="110" r="18" fill="#16263a" stroke="#f2bb5c"/><text x="60" y="115" fill="#f2bb5c" font-size="13" text-anchor="middle">s</text>
+          <circle cx="220" cy="110" r="16" fill="#16263a" stroke="#2a3b50"/>
+          <circle cx="380" cy="110" r="16" fill="#16263a" stroke="#2a3b50"/>
+          <circle cx="540" cy="110" r="16" fill="#16263a" stroke="#2a3b50"/>
+          <circle cx="680" cy="110" r="18" fill="#16263a" stroke="#f2bb5c"/><text x="680" y="115" fill="#f2bb5c" font-size="13" text-anchor="middle">t</text>
+        </g>
+        <line x1="78" y1="110" x2="204" y2="110" stroke="#5ad2ea" stroke-width="2"/><text x="140" y="100" fill="#aab6c6" font-size="13" text-anchor="middle">3</text>
+        <line x1="236" y1="110" x2="364" y2="110" stroke="#5ad2ea" stroke-width="2"/><text x="300" y="100" fill="#f28a76" font-size="14" text-anchor="middle">2 ←min</text>
+        <line x1="396" y1="110" x2="524" y2="110" stroke="#5ad2ea" stroke-width="2"/><text x="460" y="100" fill="#aab6c6" font-size="13" text-anchor="middle">4</text>
+        <line x1="556" y1="110" x2="662" y2="110" stroke="#5ad2ea" stroke-width="2"/><text x="610" y="100" fill="#aab6c6" font-size="13" text-anchor="middle">3</text>
+        <text x="360" y="165" fill="#7fd99f" font-size="14" text-anchor="middle">x = yoldaki en küçük kapasite = 2  → tüm yola +2 it</text>
+      </svg>
+      <figcaption>Bottleneck (darboğaz) <code>x</code> = yoldaki minimum residual kapasite. Akışı bu kadar artırırsın: ileri kenarlarda +x, geri kenarlarda −x.</figcaption>
+    </figure>
+
+    <div class="code">
+<span class="ttl">increaseFlow(path P, flow f)</span>
+x = P üzerindeki en küçük kapasite        <span class="cm">// bottleneck</span>
+<span class="kw">for</span> (u,v) <span class="kw">in</span> P:
+    <span class="kw">if</span> (u,v) ∈ E:  f'(u,v) = f(u,v) + x   <span class="cm">// ileri: artır</span>
+    <span class="kw">if</span> (v,u) ∈ E:  f'(v,u) = f(v,u) − x   <span class="cm">// geri: azalt</span>
+<span class="kw">return</span> f'</div>
+
+    <div class="callout def">
+      <div class="clabel">◆ Ana Lemma (kanıtın kalbi)</div>
+      <p><strong>t, G_f'te s'den ulaşılamaz ⟺ f bir max flow'dur.</strong><br>
+      (⇐) Augmenting path varsa akışı artırabiliriz → max değildik.<br>
+      (⇒) Yol yoksa: "s'den ulaşılabilenler / ulaşılamayanlar" cut'ını al. Bu cut'taki tüm kenarlar <em>dolu</em> (yoksa G_f'te olurlardı) → flow değeri = bu cut'ın maliyeti ≥ min cut ≥ max flow. Ama flow ≤ max flow olduğundan hepsi eşit!</p>
+    </div>
+  </section>
+
+  <section id="ff" class="io">
+    <div class="section-head"><div class="kicker">05 · Algoritma</div><h2>Ford–Fulkerson</h2></div>
+    <p>Lemma doğrudan bir algoritma veriyor: G_f'te s→t yolu kaldıkça akışı artır.</p>
+    <div class="code">
+<span class="ttl">Ford-Fulkerson(G)</span>
+f ← sıfır akış
+G_f ← G
+<span class="kw">while</span> t, G_f'te s'den ulaşılabilirse:
+    P = s'den t'ye bir yol bul          <span class="cm">// örn. BFS</span>
+    f = <span class="fn">increaseFlow</span>(P, f)
+    G_f'i güncelle
+<span class="kw">return</span> f</div>
+    <ol class="steps">
+      <li><strong>Sıfır akışla başla,</strong> G_f = G.</li>
+      <li><strong>Augmenting path bul</strong> (G_f'te s→t).</li>
+      <li><strong>Bottleneck kadar artır,</strong> ileri +x / geri −x.</li>
+      <li><strong>Residual'ı güncelle</strong> ve tekrarla. Yol kalmayınca → max flow + cut hazır.</li>
+    </ol>
+    <div class="callout tip">
+      <div class="clabel">✓ Tamsayı bonus (integrality)</div>
+      <p>Tüm kapasiteler tamsayıysa, max flow'daki tüm akışlar da tamsayıdır. Çünkü 0'dan başlayıp her adımda tamsayı ekler/çıkarırız. Bu, bipartite matching gibi uygulamalarda kritik (akış ya 0 ya 1).</p>
+    </div>
+  </section>
+
+  <section id="speed" class="io">
+    <div class="section-head"><div class="kicker">06 · Dikkat</div><h2>Hız &amp; Edmonds–Karp</h2></div>
+    <div class="callout warn">
+      <div class="clabel">⚠ Yol seçimi önemli!</div>
+      <p>Analiz, yolları <em>nasıl</em> seçersek seçelim doğru sonuç verir — <strong>eğer biterse</strong>. Ama kötü seçimle çok yavaş olabilir. Klasik kötü örnek: ortada kapasitesi 1 olan kenar, kenarlarda kocaman <code class="inl">C</code>. Yanlış yol seçersen algoritma o 1'lik kenarda akışı ekleyip çıkararak <strong>C kez</strong> dönüp durur — kapasitelerin değerine bağlı, korkunç.</p>
+    </div>
+    <div class="callout exam">
+      <div class="clabel">★ Edmonds–Karp</div>
+      <p>Yol seçiminde <strong>BFS</strong> (en kısa augmenting path) kullan → bu Ford–Fulkerson varyantı <strong>Edmonds–Karp</strong>. Süresi <span class="badge o"><b>(n·m²)</b></span>, ve <em>kapasite değerlerinden bağımsız</em>. Fikir: bir kenarın residual'dan silinme sayısı O(n), m kenar, her silmede BFS O(m) → O(nm²).</p>
+    </div>
+  </section>
+
+  <section id="apps" class="io">
+    <div class="section-head"><div class="kicker">07 · Uygulama</div><h2>Bipartite matching</h2></div>
+    <p>Max-flow sadece demiryolu için değil — güçlü bir <span class="tr">algorithmic primitive</span>. Örnek: öğrenciler ↔ istedikleri ürünler. En fazla öğrenciyi mutlu et.</p>
+    <figure class="fig">
+      <svg viewBox="0 0 720 230" class="svg-label" role="img" aria-label="Bipartite matching as max flow">
+        <circle cx="70" cy="115" r="20" fill="#16263a" stroke="#f2bb5c"/><text x="70" y="120" fill="#f2bb5c" font-size="14" text-anchor="middle">s</text>
+        <!-- left -->
+        <g fill="#16263a" stroke="#5ad2ea"><circle cx="260" cy="50" r="16"/><circle cx="260" cy="115" r="16"/><circle cx="260" cy="180" r="16"/></g>
+        <!-- right -->
+        <g fill="#16263a" stroke="#c6a8f0"><circle cx="460" cy="50" r="16"/><circle cx="460" cy="115" r="16"/><circle cx="460" cy="180" r="16"/></g>
+        <circle cx="650" cy="115" r="20" fill="#16263a" stroke="#f2bb5c"/><text x="650" y="120" fill="#f2bb5c" font-size="14" text-anchor="middle">t</text>
+        <!-- s to left -->
+        <g stroke="#2a3b50"><line x1="88" y1="108" x2="244" y2="55"/><line x1="90" y1="115" x2="244" y2="115"/><line x1="88" y1="122" x2="244" y2="175"/></g>
+        <!-- middle matches -->
+        <g stroke="#7fd99f" stroke-width="2"><line x1="276" y1="50" x2="444" y2="50"/><line x1="276" y1="115" x2="444" y2="180"/><line x1="276" y1="180" x2="444" y2="115"/></g>
+        <!-- right to t -->
+        <g stroke="#2a3b50"><line x1="476" y1="55" x2="632" y2="108"/><line x1="476" y1="115" x2="632" y2="115"/><line x1="476" y1="175" x2="632" y2="122"/></g>
+        <text x="160" y="210" fill="#6d7a8d" font-size="11" text-anchor="middle">öğrenciler</text>
+        <text x="460" y="210" fill="#6d7a8d" font-size="11" text-anchor="middle">ürünler</text>
+        <text x="360" y="222" fill="#6d7a8d" font-size="11" text-anchor="middle">tüm kenarlar kapasite 1</text>
+      </svg>
+      <figcaption>s → öğrenciler → ürünler → t, hepsi kapasite 1. Tamsayı akış 0/1 olduğundan, akışlı kenarlar bir <strong>matching</strong> oluşturur. Max flow = max matching.</figcaption>
+    </figure>
+    <p>Neden çalışır: (1) kapasiteler tamsayı → akışlar 0/1, (2) korunum → her öğrenciye en fazla 1 ürün, (3) akışın değeri = eşleşme boyutu. Aynı fikir kapasiteli <em>assignment</em> problemlerine (öğrenci ↔ dondurma topları) genişler.</p>
+  </section>
+
+  <div class="callout def io">
+    <div class="clabel">◆ Dersin kapanışı</div>
+    <p>Residual graph = "kalan hamleler haritası"; geri kenarlar = "geri al" düğmesi. Ford–Fulkerson augmenting path kaldıkça akışı artırır, yol bitince max-flow = min-cut bulunur. <strong>Sonraki ders</strong>: bazı problemler bu güzel yöntemlere direnir — NP-completeness.</p>
+  </div>
+
+  <nav class="pager io">
+    <a href="lecture10.html"><span class="lbl">← Önceki</span><span class="ttl2">L10 · Karger</span></a>
+    <a class="next" href="lecture12.html"><span class="lbl">Sonraki ★ →</span><span class="ttl2">L12 · NP-Completeness</span></a>
+  </nav>
+</div>
+
+<footer><div class="wrap"><span>BLG 336E · Lecture 11</span><span>Max-Flow &amp; Ford–Fulkerson ★</span></div></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

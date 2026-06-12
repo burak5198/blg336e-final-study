@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLG 336E — Final Çalışma Notları</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="progress"></div>
+
+<div class="topbar">
+  <div class="row">
+    <a class="brand" href="index.html"><span class="dot"></span> BLG&nbsp;336E · <b>Final</b></a>
+    <nav>
+      <a href="index.html" class="on">Başla</a>
+      <a href="lecture08.html">L8</a>
+      <a href="lecture09.html">L9</a>
+      <a href="lecture10.html">L10</a>
+      <a href="lecture11.html">L11</a>
+      <a href="lecture12.html">L12</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero reveal">
+    <div class="lecnum">∑</div>
+    <p class="eyebrow">Analysis of Algorithms II · Çalışma Kılavuzu</p>
+    <h1>Finale kadar <span class="accent">her şey,</span><br>tek tek anlatıldı.</h1>
+    <p class="lede">Lecture 8–12'deki tüm konular; bol diyagram, adım adım örnekler ve Türkçe açıklamalarla. Teknik terimler İngilizce bırakıldı ki sınav kâğıdındaki kelimeleri tanıyabilesin.</p>
+    <div class="meta">
+      <span>5 ders</span>
+      <span>449 slayt → 5 sayfa</span>
+      <span>3 derinlemesine konu ★</span>
+      <span>Diagram-ağırlıklı</span>
+    </div>
+  </header>
+
+  <div class="callout idea io" style="margin-top:10px">
+    <div class="clabel">◆ Nasıl çalışılır</div>
+    <p>Sırayla oku: her ders bir önceki dersin üstüne kuruluyor (D&amp;C → DP → Min-cut → Max-flow → NP). Senin özellikle zorlandığın üç konu <strong>altın yıldız ★</strong> ile işaretli ve ekstra detaylı işlendi: <a href="lecture10.html#repetition">Karger + tekrar (repetition)</a>, <a href="lecture11.html#residual">Ford–Fulkerson + residual graph</a>, ve <a href="lecture12.html#lastslide">son slayt: NP-complete haritası</a>.</p>
+  </div>
+
+  <section class="lec-grid">
+    <a class="lec-card io" href="lecture08.html">
+      <div class="num">08</div>
+      <h3>Divide &amp; Conquer + DP&nbsp;I</h3>
+      <p>Karatsuba ve Strassen ile çarpma; ardından Dynamic Programming'e giriş: weighted interval scheduling, segmented least squares.</p>
+      <div class="tags"><span>Master Theorem</span><span>Karatsuba</span><span>Strassen</span><span>Memoization</span></div>
+    </a>
+
+    <a class="lec-card io" href="lecture09.html">
+      <div class="num">09</div>
+      <h3>Dynamic Programming&nbsp;II</h3>
+      <p>Klasik DP problemleri: Longest Common Subsequence, Knapsack (unbounded &amp; 0/1) ve ağaçlarda independent set.</p>
+      <div class="tags"><span>LCS</span><span>Knapsack</span><span>Tablo doldurma</span><span>Traceback</span></div>
+    </a>
+
+    <a class="lec-card focus io" href="lecture10.html">
+      <span class="star">★ odak</span>
+      <div class="num">10</div>
+      <h3>Min-Cut &amp; Karger</h3>
+      <p>Global min-cut, Karger'ın rastgele kenar büzme (contraction) algoritması, ve <strong>tekrarla başarıyı yükseltme</strong>. Bonus: Karger–Stein.</p>
+      <div class="tags"><span>Min-cut</span><span>Monte Carlo</span><span>Repetition ★</span><span>Karger–Stein</span></div>
+    </a>
+
+    <a class="lec-card focus io" href="lecture11.html">
+      <span class="star">★ odak</span>
+      <div class="num">11</div>
+      <h3>Max-Flow &amp; Ford–Fulkerson</h3>
+      <p>s–t cut ve s–t flow, Max-Flow Min-Cut teoremi, <strong>residual graph</strong> ve <strong>Ford–Fulkerson</strong>. Uygulama: bipartite matching.</p>
+      <div class="tags"><span>Residual graph ★</span><span>Augmenting path</span><span>Min-cut=Max-flow</span><span>Matching</span></div>
+    </a>
+
+    <a class="lec-card focus io" href="lecture12.html" style="grid-column:1 / -1">
+      <span class="star">★ odak</span>
+      <div class="num">12</div>
+      <h3>Reductions &amp; NP-Completeness</h3>
+      <p>Polynomial-time reduction, Independent Set / Vertex Cover / Set Cover, 3-SAT, Hamiltonian cycle, P–NP–EXP ve <strong>en sondaki o korkutucu NP-complete haritası</strong> baştan sona çözüldü.</p>
+      <div class="tags"><span>Reduction ≤ₚ</span><span>3-SAT</span><span>P vs NP</span><span>Son slayt ★</span></div>
+    </a>
+  </section>
+
+  <div class="onthispage io">
+    <div class="clabel">↓ Kavram zinciri — neyin neye bağlandığı</div>
+    <p style="margin:0;color:var(--ink-soft);font-size:.96rem">
+      <strong>Recursion tree</strong> → tekrar eden alt-problemleri görürsün → <strong>Memoization/DP</strong> doğar.
+      DP'nin gücü "overlapping subproblems"; aynı fikir <strong>graph</strong> dünyasında da var.
+      <strong>Min-cut</strong> önce rastgele (Karger) çözülür, sonra <strong>flow</strong> ile <em>kesin</em> çözülür (Ford–Fulkerson).
+      En sonda görürüz ki bazı problemler bu güzel yöntemlere <em>direniyor</em> → <strong>NP-completeness</strong>.
+    </p>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>BLG 336E · Analysis of Algorithms II · final çalışma seti</span>
+    <span>Slaytlardan derlendi · Türkçe anlatım, İngilizce terimler</span>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

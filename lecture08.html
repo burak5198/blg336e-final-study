@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L8 · Divide &amp; Conquer + Dynamic Programming I</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="progress"></div>
+
+<div class="topbar">
+  <div class="row">
+    <a class="brand" href="index.html"><span class="dot"></span> BLG&nbsp;336E · <b>Final</b></a>
+    <nav>
+      <a href="index.html">Başla</a>
+      <a href="lecture08.html" class="on">L8</a>
+      <a href="lecture09.html">L9</a>
+      <a href="lecture10.html">L10</a>
+      <a href="lecture11.html">L11</a>
+      <a href="lecture12.html">L12</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero reveal">
+    <div class="lecnum">08</div>
+    <p class="eyebrow">Lecture 8 · Network yok daha, önce hız var</p>
+    <h1>Böl, fethet, <span class="accent">sonra</span> tabloya yaz.</h1>
+    <p class="lede">İki büyük fikir: (1) <em>Divide &amp; Conquer</em> ile çarpmayı hızlandırmak (Karatsuba, Strassen), (2) <em>Dynamic Programming</em>'in doğuşu — tekrar eden alt-problemleri bir tabloda saklamak.</p>
+    <div class="meta">
+      <span>Master Theorem</span><span>Karatsuba O(n^1.585)</span><span>Strassen</span><span>Weighted Interval Scheduling</span>
+    </div>
+  </header>
+
+  <nav class="onthispage io">
+    <div class="clabel">Bu sayfada</div>
+    <ol>
+      <li><a href="#big">Büyük resim</a></li>
+      <li><a href="#master">Recursion tree &amp; Master Theorem</a></li>
+      <li><a href="#mult">Integer multiplication → Karatsuba</a></li>
+      <li><a href="#strassen">Matrix multiplication → Strassen</a></li>
+      <li><a href="#dp">Dynamic Programming nedir</a></li>
+      <li><a href="#wis">Weighted Interval Scheduling</a></li>
+      <li><a href="#sls">Segmented Least Squares</a></li>
+      <li><a href="#ozet">Özet &amp; sınav notları</a></li>
+    </ol>
+  </nav>
+
+  <section id="big" class="io">
+    <div class="section-head"><div class="kicker">00 · Orientation</div><h2>Büyük resim</h2></div>
+    <p>Bu ders üç algoritma <span class="tr">paradigmasını</span> karşılaştırarak başlıyor. Üçü de "büyük problemi küçük parçalara böl" der ama parçalara ne yaptıkları farklı:</p>
+    <div class="grid2">
+      <div class="card"><h4>Greedy</h4><p>Girişi bir sıraya koy, her adımda <strong>geri dönüşü olmayan</strong> bir karar ver. Hızlı ama her zaman doğru değil.</p></div>
+      <div class="card"><h4>Divide &amp; Conquer</h4><p>Problemi <strong>bağımsız</strong> alt-problemlere böl, her birini çöz, sonuçları birleştir. (Merge sort, Karatsuba.)</p></div>
+    </div>
+    <div class="callout idea">
+      <div class="clabel">◆ Asıl yeni fikir: Dynamic Programming</div>
+      <p>Problemi <strong>üst üste binen (overlapping)</strong> alt-problemlere böl. D&amp;C'de parçalar bağımsızdı; DP'de aynı alt-problem defalarca karşına çıkar — bu yüzden cevabı bir <span class="en">table</span>'a yazıp tekrar tekrar kullanırız. Hocanın deyişiyle DP = <em>"ara sonuçları sonradan kullanmak için tabloda cache'lemenin havalı adı."</em></p>
+    </div>
+  </section>
+
+  <section id="master" class="io">
+    <div class="section-head"><div class="kicker">01 · Recap</div><h2>Recursion tree &amp; Master Theorem</h2></div>
+    <p>Recursive bir algoritmanın maliyetini <span class="tr">recurrence</span> (yineleme bağıntısı) ile yazarız. Çoğu D&amp;C algoritması şu kalıba uyar:</p>
+    <div class="eq">T(n) = a · T(n / b) + O(n<sup>d</sup>)</div>
+    <p>Burada <code class="inl">a</code> = her seviyede kaç alt-problem doğduğu, <code class="inl">b</code> = problemin kaça bölündüğü, <code class="inl">n^d</code> = bölme+birleştirme işi. <strong>Recursion tree</strong> her seviyedeki toplam işi gösterir:</p>
+
+    <figure class="fig">
+      <svg viewBox="0 0 720 300" class="svg-label" role="img" aria-label="Recursion tree">
+        <!-- level 0 -->
+        <rect x="320" y="14" width="80" height="30" rx="6" fill="#132132" stroke="#5ad2ea"/>
+        <text x="360" y="34" fill="#ece8dd" font-size="14" text-anchor="middle">T(n)</text>
+        <text x="640" y="34" fill="#6d7a8d" font-size="12" text-anchor="middle">iş: n^d</text>
+        <!-- lines -->
+        <line x1="345" y1="44" x2="210" y2="78" stroke="#2a3b50"/>
+        <line x1="375" y1="44" x2="510" y2="78" stroke="#2a3b50"/>
+        <!-- level 1 -->
+        <rect x="160" y="78" width="100" height="28" rx="6" fill="#132132" stroke="#2a3b50"/>
+        <text x="210" y="97" fill="#aab6c6" font-size="13" text-anchor="middle">T(n/b)</text>
+        <rect x="460" y="78" width="100" height="28" rx="6" fill="#132132" stroke="#2a3b50"/>
+        <text x="510" y="97" fill="#aab6c6" font-size="13" text-anchor="middle">T(n/b)</text>
+        <text x="640" y="97" fill="#6d7a8d" font-size="12" text-anchor="middle">a·(n/b)^d</text>
+        <!-- level 2 dots -->
+        <line x1="195" y1="106" x2="150" y2="140" stroke="#2a3b50"/>
+        <line x1="225" y1="106" x2="270" y2="140" stroke="#2a3b50"/>
+        <line x1="495" y1="106" x2="450" y2="140" stroke="#2a3b50"/>
+        <line x1="525" y1="106" x2="570" y2="140" stroke="#2a3b50"/>
+        <g fill="#132132" stroke="#2a3b50">
+          <rect x="120" y="140" width="60" height="24" rx="5"/><rect x="240" y="140" width="60" height="24" rx="5"/>
+          <rect x="420" y="140" width="60" height="24" rx="5"/><rect x="540" y="140" width="60" height="24" rx="5"/>
+        </g>
+        <text x="360" y="158" fill="#6d7a8d" font-size="18" text-anchor="middle">· · ·</text>
+        <text x="640" y="158" fill="#6d7a8d" font-size="12" text-anchor="middle">a²·(n/b²)^d</text>
+        <!-- leaves -->
+        <text x="360" y="206" fill="#6d7a8d" font-size="22" text-anchor="middle">⋮</text>
+        <g fill="#16263a" stroke="#f2bb5c">
+          <circle cx="150" cy="248" r="9"/><circle cx="220" cy="248" r="9"/><circle cx="290" cy="248" r="9"/>
+          <circle cx="430" cy="248" r="9"/><circle cx="500" cy="248" r="9"/><circle cx="570" cy="248" r="9"/>
+        </g>
+        <text x="360" y="253" fill="#6d7a8d" font-size="18" text-anchor="middle">· · ·</text>
+        <text x="360" y="288" fill="#f2bb5c" font-size="13" text-anchor="middle">yaprak sayısı = a^(log_b n) = n^(log_b a)</text>
+        <text x="640" y="253" fill="#6d7a8d" font-size="12" text-anchor="middle">yapraklar</text>
+        <text x="60" y="34" fill="#6d7a8d" font-size="11">seviye 0</text>
+        <text x="60" y="97" fill="#6d7a8d" font-size="11">seviye 1</text>
+      </svg>
+      <figcaption>Her seviyenin toplam işi <code>a^t·(n/b^t)^d</code>. Toplam, "kök ağır mı / yaprak ağır mı / dengeli mi" sorusuna iner — Master Theorem'in üç durumu tam olarak bu.</figcaption>
+    </figure>
+
+    <h3>Master Theorem — üç durum</h3>
+    <p><code class="inl">a</code> ile <code class="inl">b<sup>d</sup></code> karşılaştırılır:</p>
+    <table class="tbl">
+      <thead><tr><th>Durum</th><th>Koşul</th><th>Sonuç</th><th>Sezgi</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>a &lt; b<sup>d</sup></td><td>Θ(n<sup>d</sup>)</td><td>Üst seviyeler ağır basar (kök).</td></tr>
+        <tr><td>2</td><td>a = b<sup>d</sup></td><td>Θ(n<sup>d</sup> log n)</td><td>Her seviye eşit iş — log n seviye var.</td></tr>
+        <tr><td>3</td><td>a &gt; b<sup>d</sup></td><td>Θ(n<sup>log_b a</sup>)</td><td>Yapraklar ağır basar.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout exam">
+      <div class="clabel">★ Sınav refleksi</div>
+      <p>Dört klasik örneği ezberle: <strong>MergeSort</strong> <code class="inl">2T(n/2)+O(n)</code> → durum 2 → <span class="badge t"><b>(n log n)</b></span>. <strong>Naive çarpma</strong> <code class="inl">4T(n/2)+O(n)</code> → durum 3 → <span class="badge t"><b>(n²)</b></span>. <strong>Karatsuba</strong> <code class="inl">3T(n/2)+O(n)</code> → durum 3 → <span class="badge t"><b>(n^1.585)</b></span>. <strong>Binary search'ümsü</strong> <code class="inl">T(n/2)+O(n)</code> → durum 1 → <span class="badge t"><b>(n)</b></span>.</p>
+    </div>
+  </section>
+
+  <section id="mult" class="io">
+    <div class="section-head"><div class="kicker">02 · Speed</div><h2>Integer multiplication → Karatsuba</h2></div>
+    <p>İlkokul çarpması iki n-basamaklı sayıyı <span class="badge t"><b>(n²)</b></span> tek-basamak işlemle çarpar. Daha hızlısı var mı? Önce sayıyı ortadan bölelim:</p>
+    <div class="eq">x = 10<sup>n/2</sup>·x₁ + x₀ &nbsp;&nbsp;&nbsp; y = 10<sup>n/2</sup>·y₁ + y₀</div>
+    <div class="eq">xy = 10<sup>n</sup>·(x₁y₁) + 10<sup>n/2</sup>·(x₁y₀ + x₀y₁) + (x₀y₀)</div>
+
+    <p><strong>Saf yaklaşım (warmup):</strong> dört çarpım gerekiyor (x₁y₁, x₁y₀, x₀y₁, x₀y₀) → <code class="inl">T(n)=4T(n/2)+O(n)</code> → yine <span class="badge t"><b>(n²)</b></span>. Hiçbir şey kazanmadık!</p>
+
+    <div class="callout idea">
+      <div class="clabel">◆ Karatsuba'nın hilesi (1962)</div>
+      <p>Ortadaki terim <code class="inl">x₁y₀ + x₀y₁</code> için ayrı iki çarpıma gerek yok. <strong>Üç</strong> çarpım yeter:</p>
+    </div>
+
+    <figure class="fig">
+      <svg viewBox="0 0 720 230" class="svg-label" role="img" aria-label="Karatsuba 4 vs 3 multiplications">
+        <text x="180" y="24" fill="#f28a76" font-size="13" text-anchor="middle">SAF: 4 çarpım</text>
+        <text x="540" y="24" fill="#7fd99f" font-size="13" text-anchor="middle">KARATSUBA: 3 çarpım</text>
+        <line x1="360" y1="10" x2="360" y2="220" stroke="#2a3b50" stroke-dasharray="4 4"/>
+        <!-- left: 4 -->
+        <g font-size="13" text-anchor="middle">
+          <rect x="70" y="44" width="90" height="30" rx="6" fill="#132132" stroke="#f28a76"/><text x="115" y="64" fill="#ece8dd">x₁·y₁</text>
+          <rect x="200" y="44" width="90" height="30" rx="6" fill="#132132" stroke="#f28a76"/><text x="245" y="64" fill="#ece8dd">x₁·y₀</text>
+          <rect x="70" y="86" width="90" height="30" rx="6" fill="#132132" stroke="#f28a76"/><text x="115" y="106" fill="#ece8dd">x₀·y₁</text>
+          <rect x="200" y="86" width="90" height="30" rx="6" fill="#132132" stroke="#f28a76"/><text x="245" y="106" fill="#ece8dd">x₀·y₀</text>
+        </g>
+        <text x="180" y="150" fill="#6d7a8d" font-size="12" text-anchor="middle">4T(n/2)+O(n)</text>
+        <text x="180" y="172" fill="#f28a76" font-size="15" text-anchor="middle">= Θ(n²)</text>
+        <!-- right: 3 -->
+        <g font-size="13" text-anchor="middle">
+          <rect x="410" y="44" width="120" height="30" rx="6" fill="#132132" stroke="#7fd99f"/><text x="470" y="64" fill="#ece8dd">A = x₁·y₁</text>
+          <rect x="410" y="86" width="120" height="30" rx="6" fill="#132132" stroke="#7fd99f"/><text x="470" y="106" fill="#ece8dd">C = x₀·y₀</text>
+          <rect x="410" y="128" width="200" height="30" rx="6" fill="#132132" stroke="#7fd99f"/><text x="510" y="148" fill="#ece8dd">B = (x₁+x₀)(y₁+y₀)</text>
+        </g>
+        <text x="540" y="184" fill="#c6a8f0" font-size="12.5" text-anchor="middle">orta terim = B − A − C</text>
+        <text x="540" y="206" fill="#7fd99f" font-size="15" text-anchor="middle">3T(n/2)+O(n) = Θ(n^1.585)</text>
+      </svg>
+      <figcaption>Anahtar: orta katsayı <code>x₁y₀+x₀y₁</code>, zaten hesapladığımız A ve C'yi <code>(x₁+x₀)(y₁+y₀)</code>'dan çıkararak bedavaya gelir. Dört yerine üç recursive çağrı.</figcaption>
+    </figure>
+    <p>Recurrence <code class="inl">T(n)=3T(n/2)+O(n)</code> → Master Theorem durum 3 → <span class="badge t"><b>(n^log₂3)</b></span> ≈ <span class="badge t"><b>(n^1.585)</b></span>. n büyüdükçe ilkokul çarpmasını gerçekten geçer.</p>
+  </section>
+
+  <section id="strassen" class="io">
+    <div class="section-head"><div class="kicker">03 · Speed</div><h2>Matrix multiplication → Strassen</h2></div>
+    <p>İki n×n matrisin çarpımı kaba kuvvetle <span class="badge t"><b>(n³)</b></span>. Matrisleri 2×2 bloklara bölersek warmup yine 8 çarpım ister → <code class="inl">8T(n/2)+O(n²)</code> = Θ(n³), kazanç yok.</p>
+    <div class="callout idea">
+      <div class="clabel">◆ Strassen (1969)</div>
+      <p>Karatsuba ile <em>tıpatıp aynı fikir</em>: 2×2 blok çarpımını <strong>8 yerine 7 çarpımla</strong> yap (P₁…P₇), sonra bunları toplama/çıkarmalarla birleştir. Recurrence:</p>
+    </div>
+    <div class="eq">T(n) = 7·T(n/2) + O(n²) &nbsp;→&nbsp; Θ(n<sup>log₂7</sup>) ≈ Θ(n<sup>2.81</sup>)</div>
+    <div class="callout tip">
+      <div class="clabel">✓ Bağ kur</div>
+      <p>Karatsuba çarpımı 4→3, Strassen matrisi 8→7'ye indirir. İkisinin de mantığı: <em>recursive çağrı sayısını azalt, fazladan toplama yapmaya razı ol.</em> Master Theorem'de <code class="inl">a</code> küçülünce üs düşer.</p>
+    </div>
+  </section>
+
+  <section id="dp" class="io">
+    <div class="section-head"><div class="kicker">04 · The pivot</div><h2>Dynamic Programming nedir</h2></div>
+    <div class="tldr">
+      <div class="clabel">TL;DR</div>
+      <p><strong>DP = Recursion + Memoization.</strong> Problemi polynomially-many alt-probleme ayır, her birini <em>bir kez</em> çöz, cevabını tabloda sakla, "smallest → largest" sırayla doldur.</p>
+    </div>
+    <p>Etimoloji eğlenceli: Bellman 1950'lerde "dynamic" sıfatını, matematikten korkan Savunma Bakanı'na ismi cazip göstermek için seçmiş. Ama fikir gerçek: <strong>optimal substructure</strong> (büyük çözümün küçük çözümlerden kurulması) + <strong>overlapping subproblems</strong> (aynı parçanın tekrar tekrar gelmesi).</p>
+  </section>
+
+  <section id="wis" class="io">
+    <div class="section-head"><div class="kicker">05 · DP örnek 1 (binary choice)</div><h2>Weighted Interval Scheduling</h2></div>
+    <p>n iş; iş <code class="inl">j</code> zamanında <code class="inl">sⱼ</code>'de başlar, <code class="inl">fⱼ</code>'de biter, ağırlığı (kazancı) <code class="inl">wⱼ</code>. Çakışmayan işlerden <strong>toplam ağırlığı en büyük</strong> alt kümeyi seç. Ağırlıklar 1 olsaydı greedy (en erken biten) çalışırdı; ama ağırlıklı halde greedy <em>fena halde</em> patlar.</p>
+
+    <h3>Anahtar tanım: p(j)</h3>
+    <p>İşleri bitiş zamanına göre sırala (<code class="inl">f₁ ≤ f₂ ≤ … ≤ fₙ</code>). <code class="inl">p(j)</code> = <code class="inl">j</code> ile uyumlu (çakışmayan), indeksi <code class="inl">j</code>'den küçük <strong>en büyük</strong> iş.</p>
+
+    <figure class="fig">
+      <svg viewBox="0 0 720 250" class="svg-label" role="img" aria-label="Weighted interval scheduling timeline">
+        <!-- axis -->
+        <line x1="40" y1="220" x2="700" y2="220" stroke="#2a3b50"/>
+        <g fill="#6d7a8d" font-size="10" text-anchor="middle">
+          <!-- ticks -->
+          <text x="60" y="238">0</text><text x="120" y="238">2</text><text x="180" y="238">3</text>
+          <text x="300" y="238">5</text><text x="420" y="238">7</text><text x="540" y="238">9</text><text x="660" y="238">11</text>
+        </g>
+        <!-- jobs as bars -->
+        <g font-size="12" fill="#0a111d" text-anchor="middle">
+          <rect x="60"  y="40"  width="150" height="24" rx="5" fill="#5ad2ea"/><text x="135" y="57">1 (w=2)</text>
+          <rect x="120" y="74"  width="180" height="24" rx="5" fill="#f2bb5c"/><text x="210" y="91">2 (w=4)</text>
+          <rect x="180" y="108" width="150" height="24" rx="5" fill="#5ad2ea"/><text x="255" y="125">3 (w=4)</text>
+          <rect x="300" y="142" width="150" height="24" rx="5" fill="#f2bb5c"/><text x="375" y="159">5 (w=7)</text>
+          <rect x="420" y="176" width="180" height="24" rx="5" fill="#7fd99f"/><text x="510" y="193">8 (w=2)</text>
+        </g>
+        <!-- p(j) callout -->
+        <text x="500" y="55" fill="#aab6c6" font-size="12">p(8)=5,&nbsp; p(5)=3,&nbsp; p(2)=0</text>
+        <text x="500" y="75" fill="#6d7a8d" font-size="11">(uyumlu, j'den önceki en büyük iş)</text>
+      </svg>
+      <figcaption>İşler bitişe göre sıralı. <code>p(j)</code> bize "iş j'yi alırsam, ondan önce hangi işe kadar geri dönebilirim?" sorusunun cevabını verir.</figcaption>
+    </figure>
+
+    <h3>Binary choice — recurrence</h3>
+    <p><code class="inl">OPT(j)</code> = {1…j} işleri için en iyi değer. İş <code class="inl">j</code> ya seçilir ya seçilmez:</p>
+    <div class="card">
+      <ul style="margin:0">
+        <li><strong>Durum 1 — j'yi al:</strong> kazanç <code class="inl">wⱼ</code> + uyumlu kalanların en iyisi <code class="inl">OPT(p(j))</code>. Aradaki çakışan işler kullanılamaz.</li>
+        <li><strong>Durum 2 — j'yi alma:</strong> <code class="inl">OPT(j−1)</code>.</li>
+      </ul>
+    </div>
+    <div class="eq">OPT(j) = max{ wⱼ + OPT(p(j)) , &nbsp; OPT(j−1) } &nbsp;&nbsp;(OPT(0)=0)</div>
+
+    <div class="callout warn">
+      <div class="clabel">⚠ Tuzak — saf recursion neden patlar</div>
+      <p>Bu recurrence'ı doğrudan recursive yazarsan, "layered" girişlerde çağrı sayısı <strong>Fibonacci gibi</strong> büyür: <code class="inl">T(n)=T(n−1)+T(n−2)+O(1)=Θ(φⁿ)</code>, φ≈1.618 altın oran. Aynı alt-problemleri milyonlarca kez çözersin. Çözüm: <strong>memoization</strong>.</p>
+    </div>
+
+    <h3>Memoization → O(n log n)</h3>
+    <div class="code">
+<span class="ttl">M-Compute-Opt(j) — her cevabı M[] dizisinde sakla</span>
+<span class="kw">if</span> M[j] boş:
+    M[j] = max( wⱼ + <span class="fn">M-Compute-Opt</span>(p(j)),  <span class="fn">M-Compute-Opt</span>(j−1) )
+<span class="kw">return</span> M[j]</div>
+    <p>Her <code class="inl">M[j]</code> bir kez dolar → toplam <span class="badge o"><b>(n)</b></span> çağrı. Sıralama <span class="badge o"><b>(n log n)</b></span> ile birlikte toplam <span class="badge o"><b>(n log n)</b></span>.</p>
+
+    <h3>Bottom-up versiyon &amp; çözümü geri okuma</h3>
+    <div class="grid2">
+      <div class="code">
+<span class="ttl">Bottom-up (recursion'ı açtık)</span>
+M[0] = <span class="vr">0</span>
+<span class="kw">for</span> j = 1 <span class="kw">to</span> n:
+    M[j] = max(wⱼ + M[p(j)], M[j−1])</div>
+      <div class="code">
+<span class="ttl">Find-Solution — hangi işler seçildi?</span>
+<span class="fn">Find-Solution</span>(j):
+  <span class="kw">if</span> j == 0: <span class="kw">return</span>
+  <span class="kw">if</span> wⱼ + M[p(j)] &gt; M[j−1]:
+      print j; <span class="fn">Find-Solution</span>(p(j))
+  <span class="kw">else</span>:
+      <span class="fn">Find-Solution</span>(j−1)</div>
+    </div>
+    <div class="callout tip">
+      <div class="clabel">✓ Genel DP fikri</div>
+      <p>DP tablosu sadece <em>optimal değeri</em> verir. Hangi seçimlerin yapıldığını öğrenmek için tabloyu sondan geri "trace" edersin — bu pattern her DP'de tekrar eder (LCS'te de göreceksin).</p>
+    </div>
+  </section>
+
+  <section id="sls" class="io">
+    <div class="section-head"><div class="kicker">06 · DP örnek 2 (multiway choice)</div><h2>Segmented Least Squares</h2></div>
+    <p>Noktalar düz tek bir çizgi yerine <strong>birkaç çizgi parçasına</strong> yakın duruyor. Amaç: hem iyi uyum (az hata) hem az parça (sadelik) dengele.</p>
+    <div class="eq">f(x) = E + c·L &nbsp;&nbsp;(E = parçaların kareli hata toplamı, L = çizgi sayısı, c &gt; 0)</div>
+    <p>Binary choice yerine burada <strong>multiway choice</strong> var: son parça <code class="inl">i…j</code> noktalarını kapsıyorsa, <code class="inl">i</code>'nin nerede başladığını <em>tüm olasılıklar üzerinden</em> deniyoruz.</p>
+    <div class="eq">M[j] = min<sub>1≤i≤j</sub> { e<sub>ij</sub> + c + M[i−1] }</div>
+    <p>Burada <code class="inl">e_ij</code> = <code class="inl">pᵢ…pⱼ</code> noktalarına en iyi tek çizginin kareli hatası. İç içe iki döngü → SSE hesabı, sonra DP doldurma.</p>
+    <div class="callout exam">
+      <div class="clabel">★ Sınav notu</div>
+      <p>WIS ile farkı: WIS'te her adımda <strong>2 seçenek</strong> (al / alma) vardı; burada her adımda <strong>j tane seçenek</strong> (son parça nereden başlıyor). "Binary choice vs multiway choice" ayrımını sorabilirler — örnekleri ezberle.</p>
+    </div>
+  </section>
+
+  <section id="ozet" class="io">
+    <div class="section-head"><div class="kicker">07 · Recap</div><h2>Özet &amp; sınav notları</h2></div>
+    <div class="grid2">
+      <div class="callout def"><div class="clabel">◆ Hatırla</div><p>Karatsuba: 4→3 çarpım, Θ(n^1.585). Strassen: 8→7, Θ(n^2.81). İkisi de Master Theorem durum 3.</p></div>
+      <div class="callout def"><div class="clabel">◆ Hatırla</div><p>DP iki bileşen ister: <strong>optimal substructure</strong> + <strong>overlapping subproblems</strong>. Yoksa düz D&amp;C yeter.</p></div>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Problem</th><th>Recurrence çekirdeği</th><th>Süre</th></tr></thead>
+      <tbody>
+        <tr><td>Weighted interval scheduling</td><td>max{wⱼ+OPT(p(j)), OPT(j−1)}</td><td>O(n log n)</td></tr>
+        <tr><td>Segmented least squares</td><td>min<sub>i</sub>{e<sub>ij</sub>+c+M[i−1]}</td><td>O(n²) (SSE ile O(n³))</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <nav class="pager io">
+    <a class="next" href="lecture09.html"><span class="lbl">Sonraki ders →</span><span class="ttl2">L9 · Dynamic Programming II</span></a>
+  </nav>
+</div>
+
+<footer><div class="wrap"><span>BLG 336E · Lecture 8</span><span>D&amp;C + Dynamic Programming I</span></div></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

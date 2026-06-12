@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L10 · Min-Cut &amp; Karger ★</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="progress"></div>
+
+<div class="topbar">
+  <div class="row">
+    <a class="brand" href="index.html"><span class="dot"></span> BLG&nbsp;336E · <b>Final</b></a>
+    <nav>
+      <a href="index.html">Başla</a>
+      <a href="lecture08.html">L8</a>
+      <a href="lecture09.html">L9</a>
+      <a href="lecture10.html" class="on">L10</a>
+      <a href="lecture11.html">L11</a>
+      <a href="lecture12.html">L12</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero reveal">
+    <div class="lecnum">10</div>
+    <p class="eyebrow">Lecture 10 · Network Flow I · ★ odak ders</p>
+    <h1>Yanlış olabilen <span class="accent">ama</span> tekrarla düzelen algoritma.</h1>
+    <p class="lede">Global min-cut'ı rastgele kenar büzerek bul: Karger. Tek seferde sadece ~%20 doğru — ama işin sırrı <strong>tekrarda</strong>. Bu sayfada senin takıldığın "repetition ile nasıl fayda sağlıyoruz" sorusunu baştan sona çözüyoruz.</p>
+    <div class="meta"><span>Global min-cut</span><span>Monte Carlo</span><span>Repetition ★</span><span>Karger–Stein</span></div>
+  </header>
+
+  <nav class="onthispage io">
+    <div class="clabel">Bu sayfada</div>
+    <ol>
+      <li><a href="#cut">Min-cut nedir</a></li>
+      <li><a href="#mc">Monte Carlo vs Las Vegas</a></li>
+      <li><a href="#alg">Karger: büz, büz, büz</a></li>
+      <li><a href="#repetition">★ Tekrarla başarıyı yükseltmek</a></li>
+      <li><a href="#claim">Neden 1/n²? (kanıt)</a></li>
+      <li><a href="#stein">Karger–Stein: akıllı tekrar</a></li>
+    </ol>
+  </nav>
+
+  <section id="cut" class="io">
+    <div class="section-head"><div class="kicker">00 · Tanım</div><h2>Min-cut nedir</h2></div>
+    <p>Bugün graflar <strong>yönsüz ve ağırlıksız</strong>. Bir <span class="tr">cut</span> = vertex'leri iki boş-olmayan parçaya bölmek. Bir kenar, iki ucu farklı parçalardaysa cut'ı "keser". <strong>(Global) minimum cut</strong> = kesen kenar sayısı en az olan bölme.</p>
+    <div class="callout def">
+      <div class="clabel">◆ Neden "global"?</div>
+      <p>Burada özel vertex yok. Sonraki derste belirli bir <code class="inl">s</code> ile <code class="inl">t</code>'yi ayıran <strong>s–t cut</strong> göreceğiz. Global = "herhangi bir yerden böl, en zayıf halkayı bul." Uygulama: görüntü segmentasyonu (benzer pikseller arası ağır kenarlar).</p>
+    </div>
+  </section>
+
+  <section id="mc" class="io">
+    <div class="section-head"><div class="kicker">01 · Kumar türleri</div><h2>Monte Carlo vs Las Vegas</h2></div>
+    <div class="grid2">
+      <div class="card"><h4>Las Vegas — örn. QuickSort</h4><p><strong>Her zaman doğru</strong>, ama <em>yavaş olabilir</em>. Pivot seçimi şanssızsa süre uzar; sonuç hep doğru sıralı dizi.</p></div>
+      <div class="card"><h4>Monte Carlo — örn. Karger</h4><p><strong>Her zaman hızlı</strong>, ama <em>yanlış olabilir</em>. Süre garanti; cevap belli bir olasılıkla min-cut.</p></div>
+    </div>
+    <div class="callout idea">
+      <div class="clabel">◆ Neden yanlış olabilen bir algoritma isteyelim?</div>
+      <p>Çünkü <strong>yüksek olasılıkla</strong> yanlış olmayacak. Deterministik algoritmanın maliyeti yüksekse ve hata payı kabul edilebilirse, hızlı + "büyük ihtimalle doğru" bir algoritma harika bir takastır. Ve birazdan göreceğin gibi, <em>tekrar</em> ile hata olasılığını dilediğin kadar küçültebilirsin.</p>
+    </div>
+  </section>
+
+  <section id="alg" class="io">
+    <div class="section-head"><div class="kicker">02 · Algoritma</div><h2>Karger: büz, büz, büz</h2></div>
+    <p>İnanılmaz basit:</p>
+    <div class="code">
+<span class="ttl">Karger(G)</span>
+<span class="kw">while</span> 2'den fazla supernode varsa:
+    (u,v) = <span class="hl">rastgele bir kenar seç</span>
+    <span class="fn">contract</span>(u, v)        <span class="cm">// u ve v'yi tek supernode'da birleştir</span>
+<span class="kw">return</span> kalan iki supernode'un verdiği cut</div>
+
+    <h3>Contraction (kenar büzme) tam olarak ne yapar</h3>
+    <figure class="fig">
+      <svg viewBox="0 0 720 240" class="svg-label" role="img" aria-label="Edge contraction">
+        <!-- before -->
+        <text x="150" y="24" fill="#aab6c6" font-size="13" text-anchor="middle">ÖNCE</text>
+        <circle cx="90" cy="90" r="22" fill="#16263a" stroke="#5ad2ea"/><text x="90" y="95" fill="#ece8dd" font-size="14" text-anchor="middle">a</text>
+        <circle cx="210" cy="90" r="22" fill="#16263a" stroke="#5ad2ea"/><text x="210" y="95" fill="#ece8dd" font-size="14" text-anchor="middle">b</text>
+        <line x1="112" y1="90" x2="188" y2="90" stroke="#f2bb5c" stroke-width="2.5"/>
+        <text x="150" y="82" fill="#f2bb5c" font-size="11" text-anchor="middle">seçilen</text>
+        <!-- neighbors -->
+        <circle cx="90" cy="190" r="16" fill="#0e1828" stroke="#2a3b50"/><text x="90" y="195" fill="#6d7a8d" font-size="12" text-anchor="middle">c</text>
+        <circle cx="210" cy="190" r="16" fill="#0e1828" stroke="#2a3b50"/><text x="210" y="195" fill="#6d7a8d" font-size="12" text-anchor="middle">d</text>
+        <line x1="90" y1="112" x2="90" y2="174" stroke="#2a3b50"/>
+        <line x1="210" y1="112" x2="210" y2="174" stroke="#2a3b50"/>
+        <line x1="108" y1="104" x2="194" y2="178" stroke="#2a3b50"/>
+        <!-- arrow -->
+        <path d="M300 120 L380 120" stroke="#aab6c6" stroke-width="2" marker-end="url(#arr)"/>
+        <defs><marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#aab6c6"/></marker></defs>
+        <!-- after -->
+        <text x="560" y="24" fill="#aab6c6" font-size="13" text-anchor="middle">SONRA</text>
+        <ellipse cx="560" cy="90" rx="46" ry="26" fill="#16263a" stroke="#7fd99f" stroke-width="2"/>
+        <text x="560" y="95" fill="#7fd99f" font-size="14" text-anchor="middle">a,b</text>
+        <circle cx="510" cy="190" r="16" fill="#0e1828" stroke="#2a3b50"/><text x="510" y="195" fill="#6d7a8d" font-size="12" text-anchor="middle">c</text>
+        <circle cx="610" cy="190" r="16" fill="#0e1828" stroke="#2a3b50"/><text x="610" y="195" fill="#6d7a8d" font-size="12" text-anchor="middle">d</text>
+        <line x1="528" y1="108" x2="514" y2="174" stroke="#2a3b50"/>
+        <line x1="555" y1="115" x2="608" y2="174" stroke="#2a3b50"/>
+        <line x1="588" y1="108" x2="604" y2="174" stroke="#2a3b50"/>
+        <text x="560" y="150" fill="#6d7a8d" font-size="11" text-anchor="middle">kenarlar korunur</text>
+      </svg>
+      <figcaption>a–b kenarı silinir, a ve b tek bir <strong>supernode</strong>'a kaynar. Onların komşulara giden diğer kenarları (a–c, b–d…) kalır — paralel kenarlar birikir. Self-loop'lar atılır.</figcaption>
+    </figure>
+
+    <p><code class="inl">n−2</code> büzme sonra 2 supernode kalır; bu iki grup cut'ı verir. Naif maliyet: her büzme O(n), toplam <span class="badge o"><b>(n²)</b></span>. (Union-find ile daha hızlı, ama O(n²) bugün yeter.)</p>
+
+    <div class="callout warn">
+      <div class="clabel">⚠ Ama çalışıyor mu? Pek değil…</div>
+      <p>Min-cut'ı <em>kesen</em> bir kenarı yanlışlıkla büzersen, o iki vertex artık asla ayrılamaz → yanlış cevap. Slayttaki örnek grafta algoritma <strong>10.000 denemenin sadece ~%20'sinde</strong> doğru. Kulağa kötü geliyor. İşte tam burada <em>repetition</em> devreye giriyor.</p>
+    </div>
+  </section>
+
+  <!-- ========================= DEEP DIVE: REPETITION ========================= -->
+  <section id="repetition" class="io">
+    <div class="section-head"><div class="kicker">03 · ★ DERİNLEMESİNE</div><h2>Tekrarla başarıyı yükseltmek</h2></div>
+    <span class="deepflag">Senin sorduğun konu</span>
+
+    <div class="tldr">
+      <div class="clabel">TL;DR — repetition'dan nasıl fayda sağlıyoruz</div>
+      <p>%20 doğru bir algoritmayı <strong>birçok kez bağımsız çalıştırıp en küçük cut'ı seçersek</strong>, "hepsi birden yanılma" olasılığı <code class="inl">(1−p)^T</code> gibi <em>üstel</em> hızla düşer. Yeterince tekrar (≈ <code class="inl">n² ln(1/δ)</code>) ile başarıyı %20'den %99'a, hatta istediğin kadar yukarı çekersin.</p>
+    </div>
+
+    <h3>Adım 1 — "%20 aslında çok iyi"</h3>
+    <p>Önce kıyas: cut'ı <em>tamamen rastgele</em> seçseydik (vertex'leri rastgele iki gruba böl), bu örnekte min-cut'ı yakalama şansı sadece <strong>%0.8</strong> olurdu. Karger'ın %20'si buna göre <strong>25 kat</strong> daha iyi!</p>
+    <div class="callout idea">
+      <div class="clabel">◆ Neden Karger rastgeleden çok daha iyi?</div>
+      <p><strong>Thing 1:</strong> Min-cut küçük olduğu için, onu kesen kenara <em>denk gelmek</em> zaten zor — yani "hiç dokunmama" şansı yüksek. <strong>Thing 2:</strong> Sadece büzerek ilerlediğimiz için, grafı üçe bölen "gerçekten kötü" cut'ları <em>otomatik eliyoruz</em> (Karger böyle bir cut'ı asla döndüremez). Yani Karger zaten makul cut'lar arasından seçiyor.</p>
+    </div>
+
+    <h3>Adım 2 — sihirli düğme deneyi</h3>
+    <p>Bas-bırak: bir düğme {a,b,c,d,e}'den birini eşit olasılıkla veriyor. Minimumu görene kadar kaç kez basman gerekir? Bu, tam olarak Karger'ı tekrarlamakla aynı hesap:</p>
+    <div class="grid2">
+      <div class="callout def"><div class="clabel">◆ Beklenen deneme</div><p>Başarı olasılığı p ise, ilk başarıya kadar beklenen deneme <span class="eq" style="margin:8px 0 0">E[deneme] = 1/p</span> p=0.20 → ortalama <strong>5</strong> denemede min-cut'ı yakalarsın.</p></div>
+      <div class="callout def"><div class="clabel">◆ Hepsinde ıskalama</div><p>T kez dene, hiç min'i görmeme: <span class="eq" style="margin:8px 0 0">Pr[T'de hep ıska] = (1−p)<sup>T</sup></span> (1−0.2)<sup>5</sup>≈0.33, &nbsp;(1−0.2)<sup>10</sup>≈0.1</p></div>
+    </div>
+    <p>Yani: "Karger'ı 5 kez çalıştır, en küçük cut'ı al" → büyük olasılıkla doğru. Tamamen rastgele yöntemde aynı güven için <code class="inl">1/0.008 ≈ 125</code> kez denemen gerekirdi.</p>
+
+    <h3>Adım 3 — genel grafta garanti: p ≥ 1/n²</h3>
+    <p>"%20" sadece o özel grafın deneysel sonucu. Genel bir teoreme ihtiyacımız var. <strong>İddia:</strong> <em>her</em> grafta Karger'ın tek çalıştırmada doğru olma olasılığı en az:</p>
+    <div class="eq">Pr[Karger doğru] ≥ 1 / C(n,2) = 2 / (n(n−1)) ≈ 1/n²</div>
+    <p>n=8 için bu ≥ %3.6 (gerçek %20'den düşük ama <em>garantili alt sınır</em>; teori bunu kullanır). Kanıtı birazdan <a href="#claim">aşağıda</a>.</p>
+
+    <h3>Adım 4 — kaç kez tekrarlamalı? (asıl formül)</h3>
+    <p>Başarı olasılığı <code class="inl">p ≥ 1/n²</code>, hedef hata <code class="inl">δ</code>. Bağımsız T tekrar yaparsak hepsinde ıskalama olasılığı <code class="inl">(1−p)^T</code>. Şu temel eşitsizliği kullan: <code class="inl">1−p ≤ e^(−p)</code>.</p>
+    <figure class="fig">
+      <svg viewBox="0 0 720 200" class="svg-label" role="img" aria-label="Boosting derivation">
+        <text x="360" y="30" fill="#aab6c6" font-size="13" text-anchor="middle">T = n²·ln(1/δ) seçersek:</text>
+        <text x="360" y="74"  fill="#ece8dd" font-size="16" text-anchor="middle">Pr[T denemede hep ıska] = (1 − p)<tspan font-size="11" dy="-8">T</tspan></text>
+        <text x="360" y="108" fill="#aab6c6" font-size="16" text-anchor="middle">≤ e<tspan font-size="11" dy="-8">−pT</tspan></text>
+        <text x="360" y="142" fill="#aab6c6" font-size="16" text-anchor="middle">= e<tspan font-size="11" dy="-8">−(1/n²)·n²·ln(1/δ)</tspan> <tspan dy="8"> = e</tspan><tspan font-size="11" dy="-8">−ln(1/δ)</tspan></text>
+        <text x="360" y="180" fill="#7fd99f" font-size="18" text-anchor="middle">= δ &nbsp; ✓</text>
+      </svg>
+      <figcaption><code>p</code> yerine en kötü ihtimal <code>1/n²</code> konuldu. Sonuç: <code>n²·ln(1/δ)</code> tekrar, hata olasılığını <code>δ</code>'nın altına indirir.</figcaption>
+    </figure>
+
+    <div class="callout exam">
+      <div class="clabel">★ Punchline (ezberle)</div>
+      <p>Karger'ı <strong>T = n²·ln(1/δ)</strong> kez çalıştır, en küçük cut'ı döndür → en az <strong>1−δ</strong> olasılıkla min-cut bulursun. δ=0.01 (yani %99 güven) için tekrar başına O(n²), toplam:</p>
+      <div class="eq" style="margin:10px 0 0">O(n² · ln(1/δ) · n²) = <strong style="color:var(--gold)">O(n⁴)</strong></div>
+    </div>
+
+    <div class="callout tip">
+      <div class="clabel">✓ Genel ders</div>
+      <p>Bu, sadece Karger'a özel değil: <strong>başarı olasılığı küçük olan herhangi bir Monte Carlo algoritmasını</strong>, bir sürü kez çalıştırıp en iyi sonucu alarak güvenilir hale getirebilirsin. "Repetition = amplification" — sınavda bu cümle altın.</p>
+    </div>
+  </section>
+
+  <section id="claim" class="io">
+    <div class="section-head"><div class="kicker">04 · Kanıt</div><h2>Neden 1/n²? (telescoping)</h2></div>
+    <p>S* min-cut olsun, onu <code class="inl">k</code> kenar kessin. Karger doğru olur ancak ve ancak seçtiği hiçbir kenar S*'ı kesmezse. Adım <code class="inl">j</code>'de (henüz hata yokken):</p>
+    <ul>
+      <li>Her supernode'un derecesi en az <code class="inl">k</code> (yoksa daha küçük cut olurdu).</li>
+      <li><code class="inl">n−j+1</code> supernode kaldıysa, toplam kenar ≥ <code class="inl">(n−j+1)·k / 2</code>.</li>
+      <li>Kötü (S*'ı kesen) kenar seçme olasılığı ≤ <code class="inl">k / [(n−j+1)k/2] = 2/(n−j+1)</code>.</li>
+      <li>Yani <em>kesmeme</em> olasılığı ≥ <code class="inl">(n−j−1)/(n−j+1)</code>.</li>
+    </ul>
+    <p>Hepsini çarp (telescoping product):</p>
+    <div class="eq">
+      Pr[S* döner] = (n−2)/n · (n−3)/(n−1) · (n−4)/(n−2) ⋯ 2/4 · 1/3 &nbsp;=&nbsp; 2/(n(n−1)) = 1/C(n,2)
+    </div>
+    <div class="callout def">
+      <div class="clabel">◆ Sezgi</div>
+      <p>Pay ve paydalar zincirleme sadeleşir; geriye baştaki iki payda (<code class="inl">n, n−1</code>) ve sondaki iki pay (<code class="inl">2, 1</code>) kalır. Sonuç tam olarak "n vertex'ten 2'sini seçme" sayısının tersi.</p>
+    </div>
+  </section>
+
+  <section id="stein" class="io">
+    <div class="section-head"><div class="kicker">05 · İyileştirme</div><h2>Karger–Stein: akıllı tekrar</h2></div>
+    <p>O(n⁴) pahalı. Neden? Çünkü Karger'ı baştan tekrarlamak <strong>israf</strong>: hata olasılığı <em>başta düşük, sona doğru artar</em>. İşte slayttaki "mess up" olasılıkları, büzme ilerledikçe kötüleşiyor:</p>
+
+    <figure class="fig">
+      <svg viewBox="0 0 720 230" class="svg-label" role="img" aria-label="Success probability decays per iteration">
+        <line x1="60" y1="190" x2="690" y2="190" stroke="#2a3b50"/>
+        <line x1="60" y1="40" x2="60" y2="190" stroke="#2a3b50"/>
+        <text x="40" y="46" fill="#6d7a8d" font-size="11" text-anchor="end">1.0</text>
+        <text x="40" y="190" fill="#6d7a8d" font-size="11" text-anchor="end">0.5</text>
+        <text x="375" y="218" fill="#6d7a8d" font-size="11" text-anchor="middle">iterasyon (büzme ilerledikçe →)</text>
+        <!-- bars: 12/14=.857, 11/13=.846, 10/12=.833, 9/11=.818, 5/7=.714, 3/5=.6  scaled: y=190 - (val-0.5)/0.5*150 -->
+        <g fill="#5ad2ea">
+          <rect x="90"  y="79"  width="58" height="111"/>
+          <rect x="180" y="82"  width="58" height="108"/>
+          <rect x="270" y="86"  width="58" height="104"/>
+          <rect x="360" y="91"  width="58" height="99"/>
+          <rect x="450" y="126" width="58" height="64" fill="#f2bb5c"/>
+          <rect x="540" y="160" width="58" height="30" fill="#f28a76"/>
+        </g>
+        <g fill="#ece8dd" font-size="11.5" text-anchor="middle">
+          <text x="119" y="74">12/14</text><text x="209" y="77">11/13</text><text x="299" y="81">10/12</text>
+          <text x="389" y="86">9/11</text><text x="479" y="121">5/7</text><text x="569" y="155">3/5</text>
+        </g>
+        <text x="600" y="120" fill="#f28a76" font-size="12">son adımlar</text>
+        <text x="600" y="136" fill="#f28a76" font-size="12">riskli!</text>
+      </svg>
+      <figcaption>"Hata yapmama" olasılığı her büzmede düşüyor. Başta neredeyse her seçim güvenli; sona doğru tehlike artıyor. <strong>Moral:</strong> algoritmanın <em>başını</em> tekrar tekrar çalıştırmak boşa emek.</figcaption>
+    </figure>
+
+    <div class="callout idea">
+      <div class="clabel">◆ Karger–Stein fikri: "tekrar et, ama önemli olduğu yerde"</div>
+      <p>Grafı <code class="inl">n/√2</code> supernode kalana kadar büz (bu noktaya kadar hata olasılığı ~½). <strong>Sonra ikiye çatalla</strong> (iki bağımsız kopya), her birine recursive devam et. Böylece pahalı/riskli son kısmı çok kez, ucuz/güvenli baş kısmı az kez yaparsın.</p>
+    </div>
+
+    <figure class="fig">
+      <svg viewBox="0 0 720 250" class="svg-label" role="img" aria-label="Karger-Stein recursion tree">
+        <rect x="320" y="14" width="80" height="30" rx="6" fill="#132132" stroke="#5ad2ea"/><text x="360" y="34" fill="#ece8dd" font-size="13" text-anchor="middle">n node</text>
+        <text x="470" y="34" fill="#6d7a8d" font-size="11">büz → n/√2, sonra çatalla</text>
+        <line x1="345" y1="44" x2="200" y2="86" stroke="#2a3b50"/>
+        <line x1="375" y1="44" x2="520" y2="86" stroke="#2a3b50"/>
+        <g>
+          <rect x="150" y="86" width="100" height="28" rx="6" fill="#132132" stroke="#2a3b50"/><text x="200" y="105" fill="#aab6c6" font-size="12" text-anchor="middle">n/√2</text>
+          <rect x="470" y="86" width="100" height="28" rx="6" fill="#132132" stroke="#2a3b50"/><text x="520" y="105" fill="#aab6c6" font-size="12" text-anchor="middle">n/√2</text>
+        </g>
+        <line x1="180" y1="114" x2="120" y2="156" stroke="#2a3b50"/><line x1="220" y1="114" x2="280" y2="156" stroke="#2a3b50"/>
+        <line x1="500" y1="114" x2="440" y2="156" stroke="#2a3b50"/><line x1="540" y1="114" x2="600" y2="156" stroke="#2a3b50"/>
+        <g fill="#132132" stroke="#2a3b50">
+          <rect x="80" y="156" width="80" height="26" rx="5"/><rect x="240" y="156" width="80" height="26" rx="5"/>
+          <rect x="400" y="156" width="80" height="26" rx="5"/><rect x="560" y="156" width="80" height="26" rx="5"/>
+        </g>
+        <g fill="#6d7a8d" font-size="11" text-anchor="middle"><text x="120" y="173">n/2</text><text x="280" y="173">n/2</text><text x="440" y="173">n/2</text><text x="600" y="173">n/2</text></g>
+        <text x="360" y="210" fill="#6d7a8d" font-size="18" text-anchor="middle">⋮ &nbsp; (derinlik 2·log n, &nbsp; n² yaprak)</text>
+        <text x="360" y="238" fill="#f2bb5c" font-size="13" text-anchor="middle">T(n) = 2·T(n/√2) + O(n²)  →  O(n² log n)</text>
+      </svg>
+      <figcaption>Her seviye node'ları √2 katı azaltır ve maliyeti O(n²). Master Theorem → tek çalıştırma O(n² log n), başarı olasılığı Ω(1/log n).</figcaption>
+    </figure>
+
+    <table class="tbl">
+      <thead><tr><th>Algoritma</th><th>Tek koşu başarı</th><th>%99 için toplam süre</th></tr></thead>
+      <tbody>
+        <tr><td>Karger + düz tekrar</td><td>≥ 1/n²</td><td>O(n⁴)</td></tr>
+        <tr><td>Karger–Stein</td><td>Ω(1/log n)</td><td><strong>O(n² log² n)</strong></td></tr>
+      </tbody>
+    </table>
+    <p>Yoğun bir grafta tüm kenarlara bakmak zaten n² gerektirir, dolayısıyla Karger–Stein neredeyse optimal.</p>
+  </section>
+
+  <div class="callout def io">
+    <div class="clabel">◆ Dersin kapanışı</div>
+    <p>Rastgele büzmek tek başına min-cut'ı <em>zor</em> bulur — ama "çok zor" değil (≥ 1/n²). <strong>Tekrar</strong> bu küçük şansı %99'a çıkarır; <strong>akıllı tekrar</strong> (Karger–Stein) bunu çok daha ucuza yapar. Sonraki ders: min-cut'ı <em>kesin</em> bulan yöntem — flow ve Ford–Fulkerson.</p>
+  </div>
+
+  <nav class="pager io">
+    <a href="lecture09.html"><span class="lbl">← Önceki</span><span class="ttl2">L9 · DP II</span></a>
+    <a class="next" href="lecture11.html"><span class="lbl">Sonraki ★ →</span><span class="ttl2">L11 · Ford–Fulkerson</span></a>
+  </nav>
+</div>
+
+<footer><div class="wrap"><span>BLG 336E · Lecture 10</span><span>Min-Cut &amp; Karger ★</span></div></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>
